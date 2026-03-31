@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartola Valdoriva</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold-light: #f0d080;
+  --gold-dark: #8a6820;
+  --bg-dark: #0a0c10;
+  --bg-card: #111520;
+  --bg-card2: #161b28;
+  --accent: #1a3a6e;
+  --accent2: #0e2348;
+  --red: #c0392b;
+  --green: #27ae60;
+  --text: #e8e0cc;
+  --text-muted: #8a8070;
+  --border: rgba(201,168,76,0.18);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg-dark);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* BG texture */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%, rgba(26,58,110,0.18) 0%, transparent 60%),radial-gradient(ellipse at 80% 80%, rgba(201,168,76,0.08) 0%, transparent 60%);pointer-events:none;z-index:0;}
+
+/* ===== TELA DE LOGIN ===== */
+#login-screen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--bg-dark);}
+#login-screen::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center, rgba(26,58,110,0.3) 0%, transparent 70%);}
+.login-box{position:relative;text-align:center;padding:60px 50px;border:1px solid var(--border);background:var(--bg-card);border-radius:4px;max-width:420px;width:90%;}
+.login-box::before{content:'';position:absolute;inset:-1px;background:linear-gradient(135deg,rgba(201,168,76,0.3),transparent,rgba(201,168,76,0.1));border-radius:4px;z-index:-1;}
+.login-crest{font-size:64px;margin-bottom:12px;display:block;}
+.login-title{font-family:'Cinzel Decorative',serif;font-size:28px;color:var(--gold);letter-spacing:2px;line-height:1.2;margin-bottom:4px;}
+.login-sub{font-size:14px;color:var(--text-muted);letter-spacing:4px;text-transform:uppercase;margin-bottom:40px;}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:16px 24px;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#000;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:none;border-radius:3px;cursor:pointer;transition:all .3s;}
+.btn-google:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(201,168,76,0.4);}
+.btn-google svg{width:20px;height:20px;}
+.login-footer{margin-top:24px;font-size:12px;color:var(--text-muted);letter-spacing:1px;}
+
+/* ===== HEADER ===== */
+header{position:relative;z-index:10;border-bottom:1px solid var(--border);background:rgba(10,12,16,0.95);backdrop-filter:blur(10px);padding:0 32px;}
+.header-inner{display:flex;align-items:center;gap:20px;max-width:1400px;margin:0 auto;height:70px;}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;}
+.logo-icon{font-size:32px;}
+.logo-text{font-family:'Cinzel Decorative',serif;font-size:18px;color:var(--gold);letter-spacing:1px;}
+.logo-sub{font-size:11px;color:var(--text-muted);letter-spacing:3px;text-transform:uppercase;}
+nav{display:flex;gap:4px;margin-left:auto;}
+.nav-btn{padding:8px 20px;background:transparent;border:1px solid transparent;color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .25s;}
+.nav-btn:hover,.nav-btn.active{color:var(--gold);border-color:var(--border);background:rgba(201,168,76,0.05);}
+.user-area{display:flex;align-items:center;gap:12px;margin-left:20px;padding-left:20px;border-left:1px solid var(--border);}
+.user-avatar{width:36px;height:36px;border-radius:50%;border:2px solid var(--gold-dark);object-fit:cover;}
+.user-name{font-size:14px;font-weight:600;color:var(--text);}
+.btn-logout{padding:6px 14px;background:transparent;border:1px solid rgba(192,57,43,0.4);color:var(--red);font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .25s;}
+.btn-logout:hover{background:rgba(192,57,43,0.1);}
+
+/* ===== MAIN ===== */
+main{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:32px;}
+
+/* ===== TABS ===== */
+.tab{display:none;}
+.tab.active{display:block;}
+
+/* ===== PAGE TITLE ===== */
+.page-title{font-family:'Cinzel Decorative',serif;font-size:22px;color:var(--gold);letter-spacing:2px;margin-bottom:6px;}
+.page-sub{font-size:13px;color:var(--text-muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:32px;}
+.gold-line{width:60px;height:2px;background:linear-gradient(90deg,var(--gold),transparent);margin-bottom:32px;}
+
+/* ===== ESCALAÇÃO ===== */
+.escalacao-grid{display:grid;grid-template-columns:1fr 380px;gap:24px;}
+.field-area{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:24px;}
+.section-label{font-size:11px;color:var(--text-muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;}
+.formation-select{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;}
+.form-btn{padding:7px 14px;background:transparent;border:1px solid var(--border);color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;cursor:pointer;border-radius:3px;transition:all .2s;}
+.form-btn:hover,.form-btn.active{color:var(--gold);border-color:var(--gold-dark);background:rgba(201,168,76,0.05);}
+
+/* campo visual */
+.campo{background:linear-gradient(180deg,#0d3320 0%,#0f3d25 50%,#0d3320 100%);border-radius:4px;padding:20px 16px;position:relative;min-height:500px;display:flex;flex-direction:column;justify-content:space-between;}
+.campo::before{content:'';position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,transparent,transparent 49px,rgba(255,255,255,0.04) 49px,rgba(255,255,255,0.04) 50px),
+  repeating-linear-gradient(90deg,transparent,transparent 49px,rgba(255,255,255,0.02) 49px,rgba(255,255,255,0.02) 50px);border-radius:4px;}
+.campo::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:80px;height:80px;border:2px solid rgba(255,255,255,0.08);border-radius:50%;}
+.campo-row{display:flex;justify-content:center;gap:8px;position:relative;z-index:1;}
+.campo-slot{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;}
+.slot-circle{width:44px;height:44px;border-radius:50%;border:2px dashed rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(255,255,255,0.4);transition:all .25s;position:relative;}
+.slot-circle.filled{border-color:var(--gold);border-style:solid;background:rgba(201,168,76,0.1);}
+.slot-circle.filled.captain{border-color:#f0d080;background:rgba(240,208,128,0.18);box-shadow:0 0 12px rgba(240,208,128,0.4);}
+.slot-circle img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.slot-name{font-size:10px;font-weight:700;color:var(--text);letter-spacing:1px;text-align:center;max-width:52px;line-height:1.1;}
+.slot-pos{font-size:9px;color:var(--text-muted);letter-spacing:1px;}
+.cap-badge{position:absolute;top:-4px;right:-4px;background:var(--gold);color:#000;font-size:8px;font-weight:900;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+/* sidebar escalação */
+.escalacao-sidebar{}
+.coins-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:20px;margin-bottom:16px;}
+.coins-display{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.coins-icon{font-size:24px;}
+.coins-val{font-family:'Orbitron',sans-serif;font-size:28px;color:var(--gold);font-weight:700;}
+.coins-label{font-size:11px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;}
+.coins-prog{height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;}
+.coins-prog-fill{height:100%;background:linear-gradient(90deg,var(--gold-dark),var(--gold));border-radius:3px;transition:width .4s;}
+.coins-detail{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-muted);}
+
+.player-list-area{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:20px;}
+.search-input{width:100%;padding:10px 14px;background:var(--bg-card2);border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;border-radius:3px;margin-bottom:12px;outline:none;}
+.search-input:focus{border-color:var(--gold-dark);}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.filter-btn{padding:5px 10px;background:transparent;border:1px solid var(--border);color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:1px;cursor:pointer;border-radius:3px;transition:all .2s;}
+.filter-btn:hover,.filter-btn.active{color:var(--gold);border-color:var(--gold-dark);}
+.player-list{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;}
+.player-list::-webkit-scrollbar{width:4px;}
+.player-list::-webkit-scrollbar-track{background:transparent;}
+.player-list::-webkit-scrollbar-thumb{background:var(--gold-dark);border-radius:2px;}
+.player-card-mini{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card2);border:1px solid transparent;border-radius:3px;cursor:pointer;transition:all .2s;}
+.player-card-mini:hover{border-color:var(--gold-dark);background:rgba(201,168,76,0.05);}
+.player-card-mini.selected{border-color:var(--gold);background:rgba(201,168,76,0.08);}
+.player-card-mini.unavailable{opacity:0.4;cursor:not-allowed;}
+.pcm-pos{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1px;width:32px;text-align:center;padding:3px 4px;border:1px solid var(--gold-dark);border-radius:2px;}
+.pcm-name{flex:1;font-size:14px;font-weight:600;}
+.pcm-team{font-size:11px;color:var(--text-muted);}
+.pcm-price{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--gold);font-weight:700;}
+.pcm-stars{font-size:10px;color:var(--gold-dark);}
+
+.submit-area{margin-top:16px;display:flex;flex-direction:column;gap:10px;}
+.btn-submit{width:100%;padding:16px;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#000;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border:none;border-radius:3px;cursor:pointer;transition:all .3s;}
+.btn-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 30px rgba(201,168,76,0.35);}
+.btn-submit:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.submitted-badge{display:none;align-items:center;justify-content:center;gap:8px;padding:14px;background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.3);border-radius:3px;color:var(--green);font-size:14px;font-weight:600;letter-spacing:1px;}
+
+/* ===== RANKING ===== */
+.ranking-table{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+.ranking-header{display:grid;grid-template-columns:50px 1fr 120px 100px;padding:14px 20px;background:var(--bg-card2);border-bottom:1px solid var(--border);font-size:11px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;}
+.ranking-row{display:grid;grid-template-columns:50px 1fr 120px 100px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.04);align-items:center;transition:background .2s;}
+.ranking-row:hover{background:rgba(201,168,76,0.03);}
+.ranking-row:last-child{border-bottom:none;}
+.rank-pos{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:var(--text-muted);}
+.rank-pos.gold{color:#ffd700;}
+.rank-pos.silver{color:#c0c0c0;}
+.rank-pos.bronze{color:#cd7f32;}
+.rank-user{display:flex;align-items:center;gap:10px;}
+.rank-avatar{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);object-fit:cover;}
+.rank-name{font-size:15px;font-weight:600;}
+.rank-round{font-size:13px;color:var(--text-muted);}
+.rank-pts{font-family:'Orbitron',sans-serif;font-size:16px;color:var(--gold);font-weight:700;text-align:right;}
+.empty-state{padding:60px;text-align:center;color:var(--text-muted);font-size:14px;letter-spacing:1px;}
+
+/* ===== PRÓXIMOS JOGOS ===== */
+.jogos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+.jogo-card{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:20px;transition:all .25s;}
+.jogo-card:hover{border-color:var(--gold-dark);transform:translateY(-2px);}
+.jogo-rodada{font-size:10px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;}
+.jogo-teams{display:flex;align-items:center;gap:12px;}
+.jogo-team{flex:1;}
+.jogo-team-name{font-size:15px;font-weight:700;line-height:1.2;}
+.jogo-team-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.jogo-vs{font-family:'Orbitron',sans-serif;font-size:11px;color:var(--text-muted);font-weight:700;padding:6px 10px;border:1px solid var(--border);border-radius:3px;}
+.jogo-team.away .jogo-team-name{text-align:right;}
+.jogo-team.away .jogo-team-sub{text-align:right;}
+.home-badge{font-size:10px;color:var(--green);letter-spacing:1px;margin-top:6px;}
+.jogo-icon{font-size:28px;margin-bottom:4px;}
+.jogo-icon-away{font-size:28px;margin-bottom:4px;text-align:right;}
+
+/* ===== MINHA ESCALAÇÃO ENVIADA ===== */
+.minha-esc{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:24px;}
+.minha-esc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.pontos-badge{font-family:'Orbitron',sans-serif;font-size:32px;color:var(--gold);font-weight:900;}
+.pontos-label{font-size:11px;color:var(--text-muted);letter-spacing:2px;}
+.escalacao-enviada-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+.esc-player{background:var(--bg-card2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center;}
+.esc-player.captain{border-color:var(--gold);background:rgba(201,168,76,0.06);}
+.esc-pos{font-size:10px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;}
+.esc-name{font-size:14px;font-weight:700;margin-bottom:2px;}
+.esc-team{font-size:11px;color:var(--text-muted);}
+.esc-nota{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--gold);font-weight:700;margin-top:8px;}
+.esc-nota.pending{font-size:13px;color:var(--text-muted);}
+
+/* ===== TOAST ===== */
+#toast{position:fixed;bottom:30px;right:30px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+.toast-msg{padding:14px 20px;background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;font-size:14px;font-weight:600;letter-spacing:1px;animation:slideIn .3s ease;max-width:320px;}
+.toast-msg.success{border-color:rgba(39,174,96,0.5);color:var(--green);}
+.toast-msg.error{border-color:rgba(192,57,43,0.5);color:var(--red);}
+.toast-msg.info{border-color:var(--gold-dark);color:var(--gold);}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0;}to{transform:none;opacity:1;}}
+
+/* modal capitão */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:500;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-box{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;padding:32px;width:90%;max-width:480px;}
+.modal-title{font-family:'Cinzel Decorative',serif;font-size:16px;color:var(--gold);margin-bottom:20px;}
+.modal-player-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;}
+.modal-player-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg-card2);border:1px solid var(--border);border-radius:3px;cursor:pointer;transition:all .2s;}
+.modal-player-item:hover{border-color:var(--gold);background:rgba(201,168,76,0.06);}
+.modal-player-item.current-cap{border-color:var(--gold);color:var(--gold);}
+.modal-close{margin-top:20px;width:100%;padding:12px;background:transparent;border:1px solid var(--border);color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;letter-spacing:2px;cursor:pointer;border-radius:3px;}
+.modal-close:hover{border-color:var(--red);color:var(--red);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <span class="login-crest">⚽</span>
+    <div class="login-title">Cartola<br>Valdoriva</div>
+    <div class="login-sub">Temporada Oficial</div>
+    <button class="btn-google" onclick="loginGoogle()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Entrar com Google
+    </button>
+    <div class="login-footer">🏆 Campeonato Oficial de Valdoriva</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header id="app-header" style="display:none;">
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <span class="logo-icon">⚽</span>
+      <div>
+        <div class="logo-text">Cartola Valdoriva</div>
+        <div class="logo-sub">Rodada 14</div>
+      </div>
+    </a>
+    <nav>
+      <button class="nav-btn active" onclick="showTab('escalacao',this)">Escalar</button>
+      <button class="nav-btn" onclick="showTab('minha',this)">Minha Escalação</button>
+      <button class="nav-btn" onclick="showTab('ranking',this)">Ranking</button>
+      <button class="nav-btn" onclick="showTab('jogos',this)">Próximos Jogos</button>
+    </nav>
+    <div class="user-area">
+      <img class="user-avatar" id="user-avatar" src="" alt="">
+      <span class="user-name" id="user-name"></span>
+      <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main id="app-main" style="display:none;">
+
+  <!-- TAB ESCALAÇÃO -->
+  <div class="tab active" id="tab-escalacao">
+    <div class="page-title">Monte sua Escalação</div>
+    <div class="page-sub">Rodada 14 · 100 UI Coins disponíveis</div>
+    <div class="gold-line"></div>
+    <div class="escalacao-grid">
+      <!-- CAMPO -->
+      <div class="field-area">
+        <div class="section-label">Formação Tática</div>
+        <div class="formation-select" id="formation-btns"></div>
+        <div class="section-label">Campo — clique para definir capitão <span style="color:var(--gold)">⭐</span></div>
+        <div class="campo" id="campo-visual"></div>
+      </div>
+      <!-- SIDEBAR -->
+      <div class="escalacao-sidebar">
+        <div class="coins-bar">
+          <div class="coins-display">
+            <span class="coins-icon">🪙</span>
+            <div>
+              <div class="coins-val" id="coins-left">100</div>
+              <div class="coins-label">UI Coins restantes</div>
+            </div>
+          </div>
+          <div class="coins-prog"><div class="coins-prog-fill" id="coins-fill" style="width:100%"></div></div>
+          <div class="coins-detail"><span id="coins-spent">0 gastos</span><span>100 total</span></div>
+        </div>
+        <div class="player-list-area">
+          <div class="section-label">Jogadores Disponíveis</div>
+          <input class="search-input" type="text" placeholder="Buscar jogador..." id="search-input" oninput="filterPlayers()">
+          <div class="filter-row" id="pos-filters"></div>
+          <div class="player-list" id="player-list"></div>
+        </div>
+        <div class="submit-area">
+          <div class="submitted-badge" id="submitted-badge">✅ Escalação enviada com sucesso!</div>
+          <button class="btn-submit" id="btn-submit" onclick="submitEscalacao()">⚔️ ENVIAR ESCALAÇÃO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB MINHA ESCALAÇÃO -->
+  <div class="tab" id="tab-minha">
+    <div class="page-title">Minha Escalação</div>
+    <div class="page-sub">Rodada 14 · Resultado</div>
+    <div class="gold-line"></div>
+    <div id="minha-esc-content"></div>
+  </div>
+
+  <!-- TAB RANKING -->
+  <div class="tab" id="tab-ranking">
+    <div class="page-title">Ranking Geral</div>
+    <div class="page-sub">Temporada · Todos os Participantes</div>
+    <div class="gold-line"></div>
+    <div class="ranking-table">
+      <div class="ranking-header">
+        <span>#</span><span>Participante</span><span>Última Rodada</span><span style="text-align:right">Total</span>
+      </div>
+      <div id="ranking-list"><div class="empty-state">Carregando ranking...</div></div>
+    </div>
+  </div>
+
+  <!-- TAB PRÓXIMOS JOGOS -->
+  <div class="tab" id="tab-jogos">
+    <div class="page-title">Próximos Jogos</div>
+    <div class="page-sub">Rodada 14 · Confrontos</div>
+    <div class="gold-line"></div>
+    <div class="jogos-grid" id="jogos-grid"></div>
+  </div>
+
+</main>
+
+<!-- MODAL CAPITÃO -->
+<div class="modal-overlay" id="cap-modal" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title">⭐ Escolher Capitão</div>
+    <div class="modal-player-list" id="cap-player-list"></div>
+    <button class="modal-close" onclick="closeCapModal()">Cancelar</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDn_WhGqab-1GCJn_3cw-SMDbfd2K04Xdk",
+  authDomain: "cartola-valdoriva.firebaseapp.com",
+  projectId: "cartola-valdoriva",
+  storageBucket: "cartola-valdoriva.firebasestorage.app",
+  messagingSenderId: "845909583864",
+  appId: "1:845909583864:web:6857711ceee686fddf980d"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+emailjs.init("BiYVLVmPnCUBwW1hv");
+
+// ===== DADOS =====
+const RODADA = 14;
+const TOTAL_COINS = 100;
+
+const TIMES = {
+  "Águias do Norte":"🦅","Dragons FC":"🐉","Tubarões de Lysmar":"🦈","Atlântico Dourado":"🌊",
+  "Vulcanova SC":"🌋","Tempestade Azul":"🌀","Glaciar Imperial":"❄️","Aurora Capital FC":"🏛️",
+  "Corsários de Vandar":"🏴‍☠️","Oráculo de Nerth":"🔮","Drakaris United":"⚔️","Luz do Oeste FC":"🌅",
+  "Tigres de Myral":"🐯","Mecânicos de Torval":"⚙️","Serpentes de Valnara":"🐍","Lobos de Talmar":"🐺",
+  "Real Montara":"👑","Titanes Soláris":"⭐","Verde Reino FC":"🌿","Esperança de Lirien":"🌄"
+};
+
+// Stats por jogador: {gols, assists, mvp, cleanSheets, amarelos, vermelhos}
+const STATS = {
+  "Sor":{gols:12,assists:6,mvp:9,cs:0,am:0,vm:0,time:"Tubarões de Lysmar"},
+  "Sar":{gols:11,assists:5,mvp:10,cs:0,am:0,vm:0,time:"Vulcanova SC"},
+  "Jazen":{gols:9,assists:4,mvp:6,cs:0,am:0,vm:0,time:"Tempestade Azul"},
+  "Elian":{gols:8,assists:2,mvp:1,cs:0,am:0,vm:0,time:"Titanes Soláris"},
+  "Sorren":{gols:7,assists:4,mvp:3,cs:0,am:0,vm:0,time:"Dragons FC"},
+  "Enel":{gols:7,assists:1,mvp:0,cs:0,am:0,vm:0,time:"Serpentes de Valnara"},
+  "Mirk":{gols:7,assists:3,mvp:3,cs:0,am:0,vm:0,time:"Atlântico Dourado"},
+  "Vex":{gols:7,assists:3,mvp:1,cs:0,am:0,vm:0,time:"Tempestade Azul"},
+  "Kal":{gols:6,assists:2,mvp:1,cs:0,am:0,vm:0,time:"Lobos de Talmar"},
+  "Catapimba":{gols:6,assists:1,mvp:1,cs:0,am:2,vm:0,time:"Águias do Norte"},
+  "Phax":{gols:6,assists:2,mvp:2,cs:0,am:0,vm:0,time:"Titanes Soláris"},
+  "Fenrik":{gols:6,assists:1,mvp:2,cs:0,am:0,vm:0,time:"Glaciar Imperial"},
+  "Mirran":{gols:6,assists:7,mvp:3,cs:0,am:0,vm:0,time:"Aurora Capital FC"},
+  "Siven":{gols:5,assists:5,mvp:5,cs:0,am:0,vm:0,time:"Real Montara"},
+  "Crocodile":{gols:5,assists:0,mvp:0,cs:0,am:1,vm:0,time:"Águias do Norte"},
+  "Joren":{gols:5,assists:2,mvp:2,cs:0,am:0,vm:0,time:"Titanes Soláris"},
+  "Fael":{gols:5,assists:5,mvp:2,cs:0,am:0,vm:0,time:"Vulcanova SC"},
+  "Vero":{gols:5,assists:2,mvp:1,cs:0,am:0,vm:0,time:"Aurora Capital FC"},
+  "Eryk":{gols:5,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Oráculo de Nerth"},
+  "Tiv":{gols:5,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Drakaris United"},
+  "Mako":{gols:3,assists:5,mvp:4,cs:0,am:0,vm:0,time:"Serpentes de Valnara"},
+  "Mark":{gols:4,assists:6,mvp:4,cs:0,am:0,vm:0,time:"Águias do Norte"},
+  "Venn":{gols:0,assists:8,mvp:0,cs:0,am:1,vm:0,time:"Titanes Soláris"},
+  "Aris":{gols:0,assists:7,mvp:0,cs:0,am:1,vm:0,time:"Lobos de Talmar"},
+  "Vrix":{gols:3,assists:7,mvp:0,cs:0,am:0,vm:0,time:"Vulcanova SC"},
+  "Velos":{gols:0,assists:7,mvp:0,cs:0,am:2,vm:0,time:"Drakaris United"},
+  "Reys":{gols:0,assists:6,mvp:0,cs:0,am:2,vm:0,time:"Dragons FC"},
+  "Aro":{gols:1,assists:6,mvp:0,cs:0,am:0,vm:0,time:"Real Montara"},
+  "Lyss":{gols:0,assists:6,mvp:0,cs:0,am:2,vm:0,time:"Tempestade Azul"},
+  "Silor":{gols:1,assists:6,mvp:1,cs:0,am:0,vm:0,time:"Tempestade Azul"},
+  "Luka Taren":{gols:2,assists:5,mvp:1,cs:0,am:0,vm:0,time:"Dragons FC"},
+  "Meko":{gols:0,assists:5,mvp:0,cs:0,am:0,vm:0,time:"Vulcanova SC"},
+  "Jonn":{gols:4,assists:4,mvp:0,cs:0,am:0,vm:0,time:"Vulcanova SC"},
+  "Renn":{gols:4,assists:5,mvp:2,cs:0,am:0,vm:0,time:"Drakaris United"},
+  "Novik":{gols:3,assists:1,mvp:0,cs:0,am:2,vm:0,time:"Dragons FC"},
+  "Meros":{gols:0,assists:5,mvp:0,cs:0,am:0,vm:0,time:"Oráculo de Nerth"},
+  "Kelv":{gols:0,assists:5,mvp:1,cs:0,am:1,vm:0,time:"Aurora Capital FC"},
+  "Fayn":{gols:4,assists:2,mvp:1,cs:0,am:1,vm:0,time:"Aurora Capital FC"},
+  "Miro":{gols:0,assists:1,mvp:0,cs:0,am:0,vm:0,time:"Real Montara"},
+  "Tenel":{gols:1,assists:3,mvp:1,cs:0,am:2,vm:0,time:"Real Montara"},
+  "Kael":{gols:0,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Real Montara"},
+  "Pelor":{gols:2,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Real Montara"},
+  "Jonar":{gols:3,assists:2,mvp:0,cs:0,am:0,vm:0,time:"Real Montara"},
+  "Lon":{gols:0,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Lobos de Talmar"},
+  "Dalo":{gols:3,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Atlântico Dourado"},
+  "Jer":{gols:0,assists:4,mvp:1,cs:0,am:3,vm:0,time:"Atlântico Dourado"},
+  "Fenn":{gols:3,assists:2,mvp:0,cs:0,am:0,vm:0,time:"Atlântico Dourado"},
+  "Diro":{gols:3,assists:2,mvp:0,cs:0,am:0,vm:0,time:"Glaciar Imperial"},
+  "Kelr":{gols:3,assists:4,mvp:1,cs:0,am:0,vm:0,time:"Glaciar Imperial"},
+  "Tyvar":{gols:0,assists:3,mvp:2,cs:0,am:3,vm:0,time:"Glaciar Imperial"},
+  "Arno":{gols:2,assists:1,mvp:1,cs:0,am:0,vm:0,time:"Glaciar Imperial"},
+  "Sorn":{gols:0,assists:3,mvp:0,cs:0,am:1,vm:0,time:"Glaciar Imperial"},
+  "Talven":{gols:0,assists:3,mvp:1,cs:0,am:2,vm:0,time:"Corsários de Vandar"},
+  "Joss":{gols:3,assists:1,mvp:0,cs:0,am:1,vm:0,time:"Luz do Oeste FC"},
+  "Sam":{gols:3,assists:0,mvp:0,cs:0,am:2,vm:0,time:"Esperança de Lirien"},
+  "Kern":{gols:3,assists:1,mvp:0,cs:0,am:1,vm:0,time:"Esperança de Lirien"},
+  "Thel":{gols:4,assists:2,mvp:0,cs:0,am:0,vm:0,time:"Verde Reino FC"},
+  "Pran":{gols:4,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Tempestade Azul"},
+  "Kar":{gols:4,assists:2,mvp:1,cs:0,am:0,vm:0,time:"Tigres de Myral"},
+  "Tiv":{gols:5,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Drakaris United"},
+  "Karr":{gols:3,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Drakaris United"},
+  "Joro":{gols:2,assists:3,mvp:1,cs:0,am:0,vm:0,time:"Tigres de Myral"},
+  "Jarn":{gols:2,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Drakaris United"},
+  "Valek":{gols:2,assists:1,mvp:0,cs:0,am:2,vm:0,time:"Mecânicos de Torval"},
+  "Bren":{gols:2,assists:1,mvp:1,cs:0,am:1,vm:0,time:"Mecânicos de Torval"},
+  "Varn":{gols:2,assists:1,mvp:0,cs:0,am:0,vm:0,time:"Mecânicos de Torval"},
+  "Mek":{gols:0,assists:4,mvp:2,cs:0,am:0,vm:0,time:"Mecânicos de Torval"},
+  "Toras":{gols:2,assists:0,mvp:0,cs:0,am:2,vm:0,time:"Oráculo de Nerth"},
+  "Lys":{gols:2,assists:2,mvp:0,cs:0,am:1,vm:0,time:"Corsários de Vandar"},
+  "Jano":{gols:2,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Corsários de Vandar"},
+  "Tyss":{gols:2,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Corsários de Vandar"},
+  "Karo":{gols:2,assists:0,mvp:0,cs:0,am:1,vm:0,time:"Tubarões de Lysmar"},
+  "Daxen":{gols:3,assists:1,mvp:0,cs:0,am:1,vm:0,time:"Tubarões de Lysmar"},
+  "Kir":{gols:3,assists:2,mvp:0,cs:0,am:0,vm:0,time:"Tubarões de Lysmar"},
+  "Serr":{gols:3,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Tubarões de Lysmar"},
+  "Varu":{gols:3,assists:3,mvp:0,cs:0,am:1,vm:0,time:"Tubarões de Lysmar"},
+  "Dray":{gols:2,assists:0,mvp:0,cs:0,am:1,vm:0,time:"Drakaris United"},
+  "Tav":{gols:2,assists:1,mvp:0,cs:0,am:0,vm:0,time:"Luz do Oeste FC"},
+  "Joro":{gols:2,assists:3,mvp:1,cs:0,am:0,vm:0,time:"Tigres de Myral"},
+  "Tov":{gols:2,assists:1,mvp:0,cs:0,am:0,vm:0,time:"Tigres de Myral"},
+  "Lin":{gols:2,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Tigres de Myral"},
+  "Menr":{gols:1,assists:1,mvp:1,cs:0,am:3,vm:0,time:"Tigres de Myral"},
+  "Drik":{gols:0,assists:1,mvp:1,cs:0,am:3,vm:0,time:"Verde Reino FC"},
+  "Vol":{gols:4,assists:3,mvp:0,cs:0,am:4,vm:0,time:"Verde Reino FC"},
+  "Eddas":{gols:4,assists:0,mvp:1,cs:0,am:0,vm:0,time:"Dragons FC"},
+  "Mirko":{gols:4,assists:0,mvp:2,cs:0,am:0,vm:0,time:"Dragons FC"},
+  "Navir":{gols:0,assists:4,mvp:0,cs:0,am:6,vm:0,time:"Oráculo de Nerth"},
+  "Fírix":{gols:2,assists:2,mvp:2,cs:0,am:0,vm:0,time:"Dragons FC"},
+  "Thal":{gols:3,assists:2,mvp:0,cs:0,am:1,vm:0,time:"Serpentes de Valnara"},
+  "Sern":{gols:1,assists:2,mvp:1,cs:0,am:0,vm:0,time:"Serpentes de Valnara"},
+  "Kale":{gols:2,assists:0,mvp:0,cs:0,am:1,vm:0,time:"Serpentes de Valnara"},
+  "Des":{gols:2,assists:0,mvp:1,cs:0,am:5,vm:0,time:"Atlântico Dourado"},
+  "Dalo":{gols:3,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Atlântico Dourado"},
+  "Hys":{gols:0,assists:3,mvp:0,cs:0,am:3,vm:0,time:"Tigres de Myral"},
+  "Denn":{gols:1,assists:0,mvp:0,cs:0,am:2,vm:0,time:"Tempestade Azul"},
+  "Mekar":{gols:0,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Tempestade Azul"},
+  "Trix":{gols:1,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Tubarões de Lysmar"},
+  "Nilo":{gols:0,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Tubarões de Lysmar"},
+  "Ferin":{gols:0,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Tubarões de Lysmar"},
+  "Jiro":{gols:0,assists:4,mvp:0,cs:0,am:0,vm:0,time:"Esperança de Lirien"},
+  "Vann":{gols:0,assists:2,mvp:0,cs:0,am:0,vm:0,time:"Esperança de Lirien"},
+  "Liro":{gols:0,assists:3,mvp:0,cs:0,am:0,vm:0,time:"Luz do Oeste FC"},
+  "Korr":{gols:0,assists:0,mvp:0,cs:0,am:8,vm:1,time:"Corsários de Vandar"},
+  "Ortho":{gols:0,assists:4,mvp:0,cs:0,am:6,vm:0,time:"Titanes Soláris"},
+  "Kyl":{gols:0,assists:4,mvp:0,cs:0,am:0,vm:0,time:"Titanes Soláris"},
+  "Milen":{gols:3,assists:2,mvp:2,cs:0,am:1,vm:0,time:"Titanes Soláris"},
+  "Drix":{gols:2,assists:1,mvp:2,cs:0,am:0,vm:0,time:"Titanes Soláris"},
+  "Vrenn":{gols:0,assists:0,mvp:1,cs:1,am:0,vm:0,time:"Glaciar Imperial"},
+  "Thalos":{gols:0,assists:1,mvp:1,cs:0,am:3,vm:0,time:"Aurora Capital FC"},
+  "Lirian":{gols:0,assists:0,mvp:0,cs:3,am:0,vm:0,time:"Real Montara"},
+  "Torv":{gols:0,assists:0,mvp:0,cs:3,am:1,vm:0,time:"Tubarões de Lysmar"},
+  "Pluto":{gols:1,assists:0,mvp:0,cs:2,am:0,vm:0,time:"Águias do Norte"},
+  "Hadrin":{gols:0,assists:0,mvp:0,cs:2,am:0,vm:0,time:"Titanes Soláris"},
+  "Grov":{gols:0,assists:0,mvp:0,cs:2,am:0,vm:0,time:"Vulcanova SC"},
+  "Fin":{gols:1,assists:0,mvp:0,cs:1,am:0,vm:0,time:"Serpentes de Valnara"},
+  "Metiz":{gols:0,assists:0,mvp:0,cs:0,am:0,vm:0,time:"Drakaris United"},
+};
+
+// Elencos com posição
+const ELENCOS = [
+  // ÁGUIAS DO NORTE
+  {n:"Pluto",pos:"GK",time:"Águias do Norte"},{n:"Tico",pos:"RB",time:"Águias do Norte"},{n:"Prognato",pos:"CB",time:"Águias do Norte"},
+  {n:"Crocodile",pos:"CB",time:"Águias do Norte"},{n:"Tung",pos:"LB",time:"Águias do Norte"},{n:"Sahur",pos:"CDM",time:"Águias do Norte"},
+  {n:"Reus",pos:"CM",time:"Águias do Norte"},{n:"Mark",pos:"CAM",time:"Águias do Norte"},{n:"Japanes",pos:"RW",time:"Águias do Norte"},
+  {n:"Alecrim",pos:"LW",time:"Águias do Norte"},{n:"Catapimba",pos:"ST",time:"Águias do Norte"},{n:"Otto",pos:"CB",time:"Águias do Norte"},
+  {n:"Alexin",pos:"CB",time:"Águias do Norte"},{n:"Pirulyto",pos:"CM",time:"Águias do Norte"},{n:"Gummy Bear",pos:"RW",time:"Águias do Norte"},{n:"Jacare",pos:"ST",time:"Águias do Norte"},
+  // DRAGONS FC
+  {n:"Arlon",pos:"GK",time:"Dragons FC"},{n:"Kost",pos:"RB",time:"Dragons FC"},{n:"Hilmar",pos:"CB",time:"Dragons FC"},
+  {n:"Martel",pos:"CB",time:"Dragons FC"},{n:"Fírix",pos:"LB",time:"Dragons FC"},{n:"Daren",pos:"CDM",time:"Dragons FC"},
+  {n:"Luka Taren",pos:"CM",time:"Dragons FC"},{n:"Sorren",pos:"CAM",time:"Dragons FC"},{n:"Reys",pos:"RW",time:"Dragons FC"},
+  {n:"Novik",pos:"LW",time:"Dragons FC"},{n:"Eddas",pos:"ST",time:"Dragons FC"},{n:"Juno",pos:"ST",time:"Dragons FC"},
+  {n:"Mirko",pos:"CM",time:"Dragons FC"},{n:"Fenn",pos:"LW",time:"Dragons FC"},{n:"Thio",pos:"RB",time:"Dragons FC"},{n:"Galar",pos:"CAM",time:"Dragons FC"},
+  // TUBARÕES DE LYSMAR
+  {n:"Torv",pos:"GK",time:"Tubarões de Lysmar"},{n:"Karo",pos:"RB",time:"Tubarões de Lysmar"},{n:"Deln",pos:"CB",time:"Tubarões de Lysmar"},
+  {n:"Trix",pos:"CB",time:"Tubarões de Lysmar"},{n:"Varu",pos:"LB",time:"Tubarões de Lysmar"},{n:"Nilo",pos:"CDM",time:"Tubarões de Lysmar"},
+  {n:"Ferin",pos:"CM",time:"Tubarões de Lysmar"},{n:"Sor",pos:"CAM",time:"Tubarões de Lysmar"},{n:"Daxen",pos:"RW",time:"Tubarões de Lysmar"},
+  {n:"Kir",pos:"LW",time:"Tubarões de Lysmar"},{n:"Serr",pos:"ST",time:"Tubarões de Lysmar"},{n:"Pylo",pos:"ST",time:"Tubarões de Lysmar"},
+  {n:"Jal",pos:"CM",time:"Tubarões de Lysmar"},{n:"Rorn",pos:"CB",time:"Tubarões de Lysmar"},{n:"Vel",pos:"LW",time:"Tubarões de Lysmar"},{n:"Kinn",pos:"RB",time:"Tubarões de Lysmar"},
+  // ATLÂNTICO DOURADO
+  {n:"Niro",pos:"GK",time:"Atlântico Dourado"},{n:"Val",pos:"RB",time:"Atlântico Dourado"},{n:"Des",pos:"CB",time:"Atlântico Dourado"},
+  {n:"Kan",pos:"CB",time:"Atlântico Dourado"},{n:"Lior",pos:"LB",time:"Atlântico Dourado"},{n:"Jer",pos:"CDM",time:"Atlântico Dourado"},
+  {n:"Thir",pos:"CM",time:"Atlântico Dourado"},{n:"Mirk",pos:"CAM",time:"Atlântico Dourado"},{n:"Enno",pos:"RW",time:"Atlântico Dourado"},
+  {n:"Pehn",pos:"LW",time:"Atlântico Dourado"},{n:"Dalo",pos:"ST",time:"Atlântico Dourado"},{n:"Riak",pos:"CM",time:"Atlântico Dourado"},
+  {n:"Salo",pos:"LW",time:"Atlântico Dourado"},{n:"Dren",pos:"CB",time:"Atlântico Dourado"},{n:"Fenn",pos:"RB",time:"Atlântico Dourado"},{n:"Jiro",pos:"ST",time:"Atlântico Dourado"},
+  // VULCANOVA SC
+  {n:"Grov",pos:"GK",time:"Vulcanova SC"},{n:"Hal",pos:"RB",time:"Vulcanova SC"},{n:"Tren",pos:"CB",time:"Vulcanova SC"},
+  {n:"Dar",pos:"CB",time:"Vulcanova SC"},{n:"Voln",pos:"LB",time:"Vulcanova SC"},{n:"Meko",pos:"CDM",time:"Vulcanova SC"},
+  {n:"Sar",pos:"CM",time:"Vulcanova SC"},{n:"Vrix",pos:"CAM",time:"Vulcanova SC"},{n:"Jonn",pos:"RW",time:"Vulcanova SC"},
+  {n:"Fael",pos:"LW",time:"Vulcanova SC"},{n:"Tiro",pos:"ST",time:"Vulcanova SC"},{n:"Parn",pos:"CM",time:"Vulcanova SC"},
+  {n:"Lek",pos:"RW",time:"Vulcanova SC"},{n:"Der",pos:"LB",time:"Vulcanova SC"},{n:"Jax",pos:"ST",time:"Vulcanova SC"},{n:"Marn",pos:"CB",time:"Vulcanova SC"},
+  // TEMPESTADE AZUL
+  {n:"Kryen",pos:"GK",time:"Tempestade Azul"},{n:"Olth",pos:"RB",time:"Tempestade Azul"},{n:"Varo",pos:"CB",time:"Tempestade Azul"},
+  {n:"Denn",pos:"CB",time:"Tempestade Azul"},{n:"Thyr",pos:"LB",time:"Tempestade Azul"},{n:"Lyss",pos:"CDM",time:"Tempestade Azul"},
+  {n:"Mekar",pos:"CM",time:"Tempestade Azul"},{n:"Jazen",pos:"CAM",time:"Tempestade Azul"},{n:"Silor",pos:"RW",time:"Tempestade Azul"},
+  {n:"Vex",pos:"LW",time:"Tempestade Azul"},{n:"Pran",pos:"ST",time:"Tempestade Azul"},{n:"Quen",pos:"ST",time:"Tempestade Azul"},
+  {n:"Jaros",pos:"CM",time:"Tempestade Azul"},{n:"Durok",pos:"CB",time:"Tempestade Azul"},{n:"Tiro",pos:"RW",time:"Tempestade Azul"},{n:"Meln",pos:"LB",time:"Tempestade Azul"},
+  // GLACIAR IMPERIAL
+  {n:"Vrenn",pos:"GK",time:"Glaciar Imperial"},{n:"Darn",pos:"CB",time:"Glaciar Imperial"},{n:"Fenrik",pos:"CB",time:"Glaciar Imperial"},
+  {n:"Holin",pos:"CB",time:"Glaciar Imperial"},{n:"Mert",pos:"CDM",time:"Glaciar Imperial"},{n:"Arno",pos:"CM",time:"Glaciar Imperial"},
+  {n:"Tyvar",pos:"CM",time:"Glaciar Imperial"},{n:"Kelr",pos:"RM",time:"Glaciar Imperial"},{n:"Thass",pos:"LM",time:"Glaciar Imperial"},
+  {n:"Jorn",pos:"ST",time:"Glaciar Imperial"},{n:"Diro",pos:"ST",time:"Glaciar Imperial"},{n:"Illos",pos:"CB",time:"Glaciar Imperial"},
+  {n:"Velk",pos:"CB",time:"Glaciar Imperial"},{n:"Frayn",pos:"RW",time:"Glaciar Imperial"},{n:"Sorn",pos:"CAM",time:"Glaciar Imperial"},{n:"Oren",pos:"ST",time:"Glaciar Imperial"},
+  // AURORA CAPITAL FC
+  {n:"Lior",pos:"GK",time:"Aurora Capital FC"},{n:"Denn",pos:"RB",time:"Aurora Capital FC"},{n:"Mav",pos:"CB",time:"Aurora Capital FC"},
+  {n:"Riken",pos:"CB",time:"Aurora Capital FC"},{n:"Thalos",pos:"LB",time:"Aurora Capital FC"},{n:"Eren",pos:"CDM",time:"Aurora Capital FC"},
+  {n:"Daro",pos:"CM",time:"Aurora Capital FC"},{n:"Mirran",pos:"CAM",time:"Aurora Capital FC"},{n:"Fayn",pos:"RW",time:"Aurora Capital FC"},
+  {n:"Vero",pos:"LW",time:"Aurora Capital FC"},{n:"Zek",pos:"ST",time:"Aurora Capital FC"},{n:"Sal",pos:"CM",time:"Aurora Capital FC"},
+  {n:"Ilran",pos:"CB",time:"Aurora Capital FC"},{n:"Drix",pos:"RW",time:"Aurora Capital FC"},{n:"Kelv",pos:"LB",time:"Aurora Capital FC"},{n:"Noen",pos:"ST",time:"Aurora Capital FC"},
+  // CORSÁRIOS DE VANDAR
+  {n:"Mon",pos:"GK",time:"Corsários de Vandar"},{n:"Drek",pos:"RB",time:"Corsários de Vandar"},{n:"Solno",pos:"CB",time:"Corsários de Vandar"},
+  {n:"Mert",pos:"CB",time:"Corsários de Vandar"},{n:"Varin",pos:"LB",time:"Corsários de Vandar"},{n:"Korr",pos:"CDM",time:"Corsários de Vandar"},
+  {n:"Talven",pos:"CM",time:"Corsários de Vandar"},{n:"Fennar",pos:"CAM",time:"Corsários de Vandar"},{n:"Lys",pos:"RW",time:"Corsários de Vandar"},
+  {n:"Jano",pos:"LW",time:"Corsários de Vandar"},{n:"Tyss",pos:"ST",time:"Corsários de Vandar"},{n:"Varo",pos:"CM",time:"Corsários de Vandar"},
+  {n:"Keln",pos:"RW",time:"Corsários de Vandar"},{n:"Drex",pos:"CB",time:"Corsários de Vandar"},{n:"Orok",pos:"LB",time:"Corsários de Vandar"},{n:"Rann",pos:"RB",time:"Corsários de Vandar"},
+  // ORÁCULO DE NERTH
+  {n:"Kael",pos:"GK",time:"Oráculo de Nerth"},{n:"Drinn",pos:"RB",time:"Oráculo de Nerth"},{n:"Toras",pos:"CB",time:"Oráculo de Nerth"},
+  {n:"Elno",pos:"CB",time:"Oráculo de Nerth"},{n:"Ferys",pos:"LB",time:"Oráculo de Nerth"},{n:"Navir",pos:"CDM",time:"Oráculo de Nerth"},
+  {n:"Voln",pos:"CM",time:"Oráculo de Nerth"},{n:"Meros",pos:"CAM",time:"Oráculo de Nerth"},{n:"Tyn",pos:"RW",time:"Oráculo de Nerth"},
+  {n:"Jor",pos:"LW",time:"Oráculo de Nerth"},{n:"Eryk",pos:"ST",time:"Oráculo de Nerth"},{n:"Parn",pos:"CM",time:"Oráculo de Nerth"},
+  {n:"Jexo",pos:"RW",time:"Oráculo de Nerth"},{n:"Klyr",pos:"LB",time:"Oráculo de Nerth"},{n:"Dom",pos:"CB",time:"Oráculo de Nerth"},{n:"Finn",pos:"ST",time:"Oráculo de Nerth"},
+  // DRAKARIS UNITED
+  {n:"Arven",pos:"GK",time:"Drakaris United"},{n:"Kol",pos:"RB",time:"Drakaris United"},{n:"Nyr",pos:"CB",time:"Drakaris United"},
+  {n:"Ferr",pos:"CB",time:"Drakaris United"},{n:"Dray",pos:"LB",time:"Drakaris United"},{n:"Juno",pos:"CDM",time:"Drakaris United"},
+  {n:"Velos",pos:"CM",time:"Drakaris United"},{n:"Renn",pos:"CAM",time:"Drakaris United"},{n:"Tiv",pos:"RW",time:"Drakaris United"},
+  {n:"Karr",pos:"LW",time:"Drakaris United"},{n:"Metiz",pos:"ST",time:"Drakaris United"},{n:"Myn",pos:"ST",time:"Drakaris United"},
+  {n:"Jarn",pos:"ST",time:"Drakaris United"},{n:"Lor",pos:"CM",time:"Drakaris United"},{n:"Drix",pos:"CB",time:"Drakaris United"},{n:"Elko",pos:"RW",time:"Drakaris United"},{n:"Arko",pos:"LB",time:"Drakaris United"},
+  // LUZ DO OESTE FC
+  {n:"Ryno",pos:"GK",time:"Luz do Oeste FC"},{n:"Pell",pos:"RB",time:"Luz do Oeste FC"},{n:"Dris",pos:"CB",time:"Luz do Oeste FC"},
+  {n:"Kavi",pos:"CB",time:"Luz do Oeste FC"},{n:"Norn",pos:"LB",time:"Luz do Oeste FC"},{n:"Tiar",pos:"CDM",time:"Luz do Oeste FC"},
+  {n:"Liro",pos:"CM",time:"Luz do Oeste FC"},{n:"Fenn",pos:"CAM",time:"Luz do Oeste FC"},{n:"Joss",pos:"RW",time:"Luz do Oeste FC"},
+  {n:"Tav",pos:"LW",time:"Luz do Oeste FC"},{n:"Valn",pos:"ST",time:"Luz do Oeste FC"},{n:"Den",pos:"CM",time:"Luz do Oeste FC"},
+  {n:"Miko",pos:"RW",time:"Luz do Oeste FC"},{n:"Jarn",pos:"LB",time:"Luz do Oeste FC"},{n:"Silv",pos:"CB",time:"Luz do Oeste FC"},{n:"Terr",pos:"ST",time:"Luz do Oeste FC"},
+  // TIGRES DE MYRAL
+  {n:"Lark",pos:"GK",time:"Tigres de Myral"},{n:"Fen",pos:"RB",time:"Tigres de Myral"},{n:"Gro",pos:"CB",time:"Tigres de Myral"},
+  {n:"Varn",pos:"CB",time:"Tigres de Myral"},{n:"Tek",pos:"LB",time:"Tigres de Myral"},{n:"Joro",pos:"CDM",time:"Tigres de Myral"},
+  {n:"Menr",pos:"CM",time:"Tigres de Myral"},{n:"Hys",pos:"CAM",time:"Tigres de Myral"},{n:"Tov",pos:"RW",time:"Tigres de Myral"},
+  {n:"Kar",pos:"LW",time:"Tigres de Myral"},{n:"Mirn",pos:"ST",time:"Tigres de Myral"},{n:"Lin",pos:"CM",time:"Tigres de Myral"},
+  {n:"Dros",pos:"ST",time:"Tigres de Myral"},{n:"Jyr",pos:"RW",time:"Tigres de Myral"},{n:"Pell",pos:"CB",time:"Tigres de Myral"},{n:"Fenn",pos:"LB",time:"Tigres de Myral"},
+  // MECÂNICOS DE TORVAL
+  {n:"Darn",pos:"GK",time:"Mecânicos de Torval"},{n:"Liko",pos:"RB",time:"Mecânicos de Torval"},{n:"Fer",pos:"CB",time:"Mecânicos de Torval"},
+  {n:"Jorn",pos:"CB",time:"Mecânicos de Torval"},{n:"Valek",pos:"LB",time:"Mecânicos de Torval"},{n:"Surn",pos:"CDM",time:"Mecânicos de Torval"},
+  {n:"Mek",pos:"CM",time:"Mecânicos de Torval"},{n:"Harn",pos:"CAM",time:"Mecânicos de Torval"},{n:"Kilo",pos:"RW",time:"Mecânicos de Torval"},
+  {n:"Bren",pos:"LW",time:"Mecânicos de Torval"},{n:"Nevo",pos:"ST",time:"Mecânicos de Torval"},{n:"Drav",pos:"ST",time:"Mecânicos de Torval"},
+  {n:"Til",pos:"CM",time:"Mecânicos de Torval"},{n:"Orek",pos:"CB",time:"Mecânicos de Torval"},{n:"Varn",pos:"RW",time:"Mecânicos de Torval"},{n:"Larn",pos:"LB",time:"Mecânicos de Torval"},
+  // SERPENTES DE VALNARA
+  {n:"Fin",pos:"GK",time:"Serpentes de Valnara"},{n:"Dro",pos:"RB",time:"Serpentes de Valnara"},{n:"Varo",pos:"CB",time:"Serpentes de Valnara"},
+  {n:"Brix",pos:"CB",time:"Serpentes de Valnara"},{n:"Thal",pos:"LB",time:"Serpentes de Valnara"},{n:"Sern",pos:"CDM",time:"Serpentes de Valnara"},
+  {n:"Tir",pos:"CM",time:"Serpentes de Valnara"},{n:"Mako",pos:"CAM",time:"Serpentes de Valnara"},{n:"Kale",pos:"RW",time:"Serpentes de Valnara"},
+  {n:"Junn",pos:"LW",time:"Serpentes de Valnara"},{n:"Enel",pos:"ST",time:"Serpentes de Valnara"},{n:"Jaro",pos:"ST",time:"Serpentes de Valnara"},
+  {n:"Deiv",pos:"CM",time:"Serpentes de Valnara"},{n:"Krin",pos:"CB",time:"Serpentes de Valnara"},{n:"Silno",pos:"RW",time:"Serpentes de Valnara"},{n:"Parn",pos:"LB",time:"Serpentes de Valnara"},
+  // LOBOS DE TALMAR
+  {n:"Marn",pos:"GK",time:"Lobos de Talmar"},{n:"Edrik",pos:"RB",time:"Lobos de Talmar"},{n:"Korr",pos:"CB",time:"Lobos de Talmar"},
+  {n:"Talos",pos:"CB",time:"Lobos de Talmar"},{n:"Brenn",pos:"LB",time:"Lobos de Talmar"},{n:"Aris",pos:"CDM",time:"Lobos de Talmar"},
+  {n:"Duro",pos:"CM",time:"Lobos de Talmar"},{n:"Henn",pos:"CAM",time:"Lobos de Talmar"},{n:"Voln",pos:"RW",time:"Lobos de Talmar"},
+  {n:"Kal",pos:"LW",time:"Lobos de Talmar"},{n:"Lon",pos:"ST",time:"Lobos de Talmar"},{n:"Faar",pos:"ST",time:"Lobos de Talmar"},
+  {n:"Tir",pos:"CM",time:"Lobos de Talmar"},{n:"Zor",pos:"CB",time:"Lobos de Talmar"},{n:"Mik",pos:"RW",time:"Lobos de Talmar"},{n:"Dren",pos:"LB",time:"Lobos de Talmar"},
+  // REAL MONTARA
+  {n:"Lirian",pos:"GK",time:"Real Montara"},{n:"Vosk",pos:"RB",time:"Real Montara"},{n:"Ereno",pos:"CB",time:"Real Montara"},
+  {n:"Kael",pos:"CB",time:"Real Montara"},{n:"Drin",pos:"LB",time:"Real Montara"},{n:"Miro",pos:"CDM",time:"Real Montara"},
+  {n:"Tenel",pos:"CM",time:"Real Montara"},{n:"Aro",pos:"CAM",time:"Real Montara"},{n:"Siven",pos:"RW",time:"Real Montara"},
+  {n:"Jonar",pos:"LW",time:"Real Montara"},{n:"Pelor",pos:"ST",time:"Real Montara"},{n:"Luven",pos:"CM",time:"Real Montara"},
+  {n:"Dax",pos:"RW",time:"Real Montara"},{n:"Koren",pos:"CB",time:"Real Montara"},{n:"Fio",pos:"LB",time:"Real Montara"},{n:"Ran",pos:"ST",time:"Real Montara"},
+  // TITANES SOLÁRIS
+  {n:"Hadrin",pos:"GK",time:"Titanes Soláris"},{n:"Oran",pos:"RB",time:"Titanes Soláris"},{n:"Drix",pos:"CB",time:"Titanes Soláris"},
+  {n:"Milen",pos:"CB",time:"Titanes Soláris"},{n:"Sav",pos:"LB",time:"Titanes Soláris"},{n:"Ortho",pos:"CDM",time:"Titanes Soláris"},
+  {n:"Kyl",pos:"CM",time:"Titanes Soláris"},{n:"Venn",pos:"CAM",time:"Titanes Soláris"},{n:"Joren",pos:"RW",time:"Titanes Soláris"},
+  {n:"Phax",pos:"LW",time:"Titanes Soláris"},{n:"Elian",pos:"ST",time:"Titanes Soláris"},{n:"Gorn",pos:"ST",time:"Titanes Soláris"},
+  {n:"Varo",pos:"CM",time:"Titanes Soláris"},{n:"Nax",pos:"CB",time:"Titanes Soláris"},{n:"Tevi",pos:"RW",time:"Titanes Soláris"},{n:"Leth",pos:"LB",time:"Titanes Soláris"},
+  // VERDE REINO FC
+  {n:"Fer",pos:"GK",time:"Verde Reino FC"},{n:"Drik",pos:"RB",time:"Verde Reino FC"},{n:"Lunn",pos:"CB",time:"Verde Reino FC"},
+  {n:"Feron",pos:"CB",time:"Verde Reino FC"},{n:"Nael",pos:"LB",time:"Verde Reino FC"},{n:"Salo",pos:"CDM",time:"Verde Reino FC"},
+  {n:"Parn",pos:"CM",time:"Verde Reino FC"},{n:"Mil",pos:"CAM",time:"Verde Reino FC"},{n:"Vol",pos:"RW",time:"Verde Reino FC"},
+  {n:"Mier",pos:"LW",time:"Verde Reino FC"},{n:"Thel",pos:"ST",time:"Verde Reino FC"},{n:"Nor",pos:"CM",time:"Verde Reino FC"},
+  {n:"Grix",pos:"CB",time:"Verde Reino FC"},{n:"Zor",pos:"RW",time:"Verde Reino FC"},{n:"Kinn",pos:"LB",time:"Verde Reino FC"},{n:"Jaro",pos:"ST",time:"Verde Reino FC"},
+  // ESPERANÇA DE LIRIEN
+  {n:"Elro",pos:"GK",time:"Esperança de Lirien"},{n:"Marr",pos:"RB",time:"Esperança de Lirien"},{n:"Teiv",pos:"CB",time:"Esperança de Lirien"},
+  {n:"Lonn",pos:"CB",time:"Esperança de Lirien"},{n:"Far",pos:"LB",time:"Esperança de Lirien"},{n:"Dino",pos:"CDM",time:"Esperança de Lirien"},
+  {n:"Jiro",pos:"CM",time:"Esperança de Lirien"},{n:"Vann",pos:"CAM",time:"Esperança de Lirien"},{n:"Rilo",pos:"RW",time:"Esperança de Lirien"},
+  {n:"Sam",pos:"LW",time:"Esperança de Lirien"},{n:"Yonn",pos:"ST",time:"Esperança de Lirien"},{n:"Kern",pos:"ST",time:"Esperança de Lirien"},
+  {n:"Thas",pos:"CM",time:"Esperança de Lirien"},{n:"Dorr",pos:"CB",time:"Esperança de Lirien"},{n:"Pell",pos:"RW",time:"Esperança de Lirien"},{n:"Rin",pos:"LB",time:"Esperança de Lirien"},
+];
+
+const JOGOS_R14 = [
+  {casa:"Dragons FC",fora:"Atlântico Dourado"},
+  {casa:"Titanes Soláris",fora:"Vulcanova SC"},
+  {casa:"Águias do Norte",fora:"Verde Reino FC"},
+  {casa:"Serpentes de Valnara",fora:"Tempestade Azul"},
+  {casa:"Glaciar Imperial",fora:"Lobos de Talmar"},
+  {casa:"Aurora Capital FC",fora:"Real Montara"},
+  {casa:"Esperança de Lirien",fora:"Corsários de Vandar"},
+  {casa:"Mecânicos de Torval",fora:"Oráculo de Nerth"},
+  {casa:"Tigres de Myral",fora:"Tubarões de Lysmar"},
+  {casa:"Luz do Oeste FC",fora:"Drakaris United"},
+];
+
+const FORMATIONS = [
+  {name:"4-3-3",rows:[[1,"GK"],[4,"DEF"],[3,"MID"],[3,"ATK"]]},
+  {name:"4-4-2",rows:[[1,"GK"],[4,"DEF"],[4,"MID"],[2,"ATK"]]},
+  {name:"4-2-3-1",rows:[[1,"GK"],[4,"DEF"],[2,"MID"],[3,"MID"],[1,"ATK"]]},
+  {name:"3-5-2",rows:[[1,"GK"],[3,"DEF"],[5,"MID"],[2,"ATK"]]},
+  {name:"3-4-3",rows:[[1,"GK"],[3,"DEF"],[4,"MID"],[3,"ATK"]]},
+  {name:"5-3-2",rows:[[1,"GK"],[5,"DEF"],[3,"MID"],[2,"ATK"]]},
+  {name:"5-4-1",rows:[[1,"GK"],[5,"DEF"],[4,"MID"],[1,"ATK"]]},
+  {name:"4-5-1",rows:[[1,"GK"],[4,"DEF"],[5,"MID"],[1,"ATK"]]},
+  {name:"3-6-1",rows:[[1,"GK"],[3,"DEF"],[6,"MID"],[1,"ATK"]]},
+  {name:"4-1-4-1",rows:[[1,"GK"],[4,"DEF"],[1,"MID"],[4,"MID"],[1,"ATK"]]},
+];
+
+// Calcular preço com base em stats
+function calcScore(nome) {
+  const s = STATS[nome];
+  if (!s) return 0;
+  return (s.gols*3) + (s.assists*2) + (s.mvp*2) + (s.cs*3) - (s.am*0.5) - (s.vm*2);
+}
+function calcPrice(nome) {
+  const score = calcScore(nome);
+  if (nome === "Metiz") return 14; // hype do estreante
+  const min=4,max=20;
+  // score máximo esperado ~70 (Sor: 36+12+18=66)
+  const normalized = Math.min(Math.max(score/66,0),1);
+  return Math.round(min + normalized*(max-min));
+}
+
+// Enriquecer elencos com preço
+const PLAYERS = ELENCOS.map(p => ({
+  ...p,
+  price: calcPrice(p.n),
+  score: calcScore(p.n),
+  gols: (STATS[p.n]||{gols:0}).gols||0,
+  assists: (STATS[p.n]||{assists:0}).assists||0,
+  mvp: (STATS[p.n]||{mvp:0}).mvp||0,
+}));
+
+// ===== STATE =====
+let currentUser = null;
+let selectedPlayers = new Array(11).fill(null); // slot index -> player
+let captain = null;
+let currentFormation = FORMATIONS[0];
+let filterPos = "ALL";
+let hasSubmitted = false;
+let submittedData = null;
+
+// ===== FIREBASE AUTH =====
+auth.onAuthStateChanged(user => {
+  if (user) {
+    currentUser = user;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-header').style.display = 'block';
+    document.getElementById('app-main').style.display = 'block';
+    document.getElementById('user-avatar').src = user.photoURL || '';
+    document.getElementById('user-name').textContent = user.displayName || user.email;
+    init();
+  } else {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app-header').style.display = 'none';
+    document.getElementById('app-main').style.display = 'none';
+  }
+});
+
+function loginGoogle() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(e => toast('Erro ao entrar: '+e.message,'error'));
+}
+function logout() {
+  auth.signOut();
+}
+
+// ===== INIT =====
+function init() {
+  buildFormationBtns();
+  buildPosFilters();
+  renderPlayerList();
+  renderCampo();
+  renderJogos();
+  loadSubmitted();
+  loadRanking();
+}
+
+// ===== TABS =====
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='ranking') loadRanking();
+  if(id==='minha') renderMinhaEscalacao();
+}
+
+// ===== FORMAÇÕES =====
+function buildFormationBtns() {
+  const el = document.getElementById('formation-btns');
+  FORMATIONS.forEach((f,i) => {
+    const b = document.createElement('button');
+    b.className = 'form-btn'+(i===0?' active':'');
+    b.textContent = f.name;
+    b.onclick = () => {
+      document.querySelectorAll('.form-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      currentFormation = f;
+      selectedPlayers = new Array(11).fill(null);
+      captain = null;
+      renderCampo();
+      updateCoins();
+    };
+    el.appendChild(b);
+  });
+}
+
+// ===== CAMPO VISUAL =====
+function renderCampo() {
+  const campo = document.getElementById('campo-visual');
+  campo.innerHTML = '';
+  // flatten slots from formation rows
+  let slotIndex = 0;
+  currentFormation.rows.forEach(row => {
+    const count = row[0];
+    const rowEl = document.createElement('div');
+    rowEl.className = 'campo-row';
+    for(let i=0;i<count;i++) {
+      const idx = slotIndex;
+      const p = selectedPlayers[idx];
+      const isCap = captain && p && captain.n === p.n && captain.time === p.time;
+      const slot = document.createElement('div');
+      slot.className = 'campo-slot';
+      slot.onclick = () => openCapModal(idx);
+      const circle = document.createElement('div');
+      circle.className = 'slot-circle'+(p?' filled':'')+(isCap?' captain':'');
+      if(p) {
+        const ti = TIMES[p.time]||'⚽';
+        circle.textContent = ti;
+        circle.style.fontSize='20px';
+        if(isCap) {
+          const badge = document.createElement('div');
+          badge.className = 'cap-badge';
+          badge.textContent = 'C';
+          circle.appendChild(badge);
+        }
+      } else {
+        circle.textContent = '＋';
+      }
+      const name = document.createElement('div');
+      name.className = 'slot-name';
+      name.textContent = p ? p.n : '';
+      const pos = document.createElement('div');
+      pos.className = 'slot-pos';
+      pos.textContent = p ? p.pos : '';
+      slot.appendChild(circle);
+      slot.appendChild(name);
+      slot.appendChild(pos);
+      rowEl.appendChild(slot);
+      slotIndex++;
+    }
+    campo.appendChild(rowEl);
+  });
+}
+
+// ===== FILTROS =====
+function buildPosFilters() {
+  const positions = ['ALL','GK','CB','LB','RB','CDM','CM','CAM','RM','LM','RW','LW','ST'];
+  const el = document.getElementById('pos-filters');
+  positions.forEach(pos => {
+    const b = document.createElement('button');
+    b.className = 'filter-btn'+(pos==='ALL'?' active':'');
+    b.textContent = pos==='ALL'?'Todos':pos;
+    b.onclick = () => {
+      document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      filterPos = pos;
+      renderPlayerList();
+    };
+    el.appendChild(b);
+  });
+}
+
+// ===== LISTA DE JOGADORES =====
+function renderPlayerList() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const list = document.getElementById('player-list');
+  list.innerHTML = '';
+  const selectedNames = selectedPlayers.filter(Boolean).map(p=>p.n+'|'+p.time);
+  const spent = selectedPlayers.filter(Boolean).reduce((a,p)=>a+calcPrice(p.n),0);
+  const coinsLeft = TOTAL_COINS - spent;
+
+  let filtered = PLAYERS.filter(p => {
+    if(filterPos !== 'ALL' && p.pos !== filterPos) return false;
+    if(search && !p.n.toLowerCase().includes(search) && !p.time.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  // sort by score desc
+  filtered.sort((a,b) => b.score - a.score);
+
+  filtered.forEach(p => {
+    const isSelected = selectedNames.includes(p.n+'|'+p.time);
+    const canAfford = calcPrice(p.n) <= coinsLeft;
+    const card = document.createElement('div');
+    card.className = 'player-card-mini'+(isSelected?' selected':'')+((!isSelected && !canAfford)?' unavailable':'');
+    card.innerHTML = `
+      <span class="pcm-pos">${p.pos}</span>
+      <div>
+        <div class="pcm-name">${p.n} ${p.n==='Metiz'?'🌟':''}</div>
+        <div class="pcm-team">${TIMES[p.time]||''} ${p.time}</div>
+        <div class="pcm-stars">${'⚽'.repeat(Math.min(p.gols,5))} ${p.gols}G ${p.assists}A ${p.mvp>0?'🏆'+p.mvp:''}</div>
+      </div>
+      <div class="pcm-price">🪙${calcPrice(p.n)}</div>
+    `;
+    if(!isSelected && canAfford) {
+      card.onclick = () => addPlayer(p);
+    } else if(isSelected) {
+      card.onclick = () => removePlayer(p);
+    }
+    list.appendChild(card);
+  });
+}
+function filterPlayers() { renderPlayerList(); }
+
+// ===== ADD/REMOVE PLAYER =====
+function addPlayer(p) {
+  const emptyIdx = selectedPlayers.indexOf(null);
+  if(emptyIdx === -1) { toast('Time completo! Remova um jogador primeiro.','info'); return; }
+  selectedPlayers[emptyIdx] = p;
+  updateCoins();
+  renderCampo();
+  renderPlayerList();
+}
+function removePlayer(p) {
+  const idx = selectedPlayers.findIndex(s=>s&&s.n===p.n&&s.time===p.time);
+  if(idx!==-1) {
+    if(captain && captain.n===p.n && captain.time===p.time) captain=null;
+    selectedPlayers[idx]=null;
+  }
+  updateCoins();
+  renderCampo();
+  renderPlayerList();
+}
+
+// ===== COINS =====
+function updateCoins() {
+  const spent = selectedPlayers.filter(Boolean).reduce((a,p)=>a+calcPrice(p.n),0);
+  const left = TOTAL_COINS - spent;
+  document.getElementById('coins-left').textContent = left;
+  document.getElementById('coins-spent').textContent = spent+' gastos';
+  document.getElementById('coins-fill').style.width = (left/TOTAL_COINS*100)+'%';
+  document.getElementById('coins-fill').style.background = left<10?'linear-gradient(90deg,#c0392b,#e74c3c)':'linear-gradient(90deg,var(--gold-dark),var(--gold))';
+}
+
+// ===== MODAL CAPITÃO =====
+function openCapModal(slotIdx) {
+  const p = selectedPlayers[slotIdx];
+  if(!p) { toast('Selecione um jogador primeiro!','info'); return; }
+  const list = document.getElementById('cap-player-list');
+  list.innerHTML = '';
+  selectedPlayers.filter(Boolean).forEach(pl => {
+    const isCur = captain && captain.n===pl.n && captain.time===pl.time;
+    const item = document.createElement('div');
+    item.className = 'modal-player-item'+(isCur?' current-cap':'');
+    item.innerHTML = `<span>${TIMES[pl.time]||'⚽'}</span><div><strong>${pl.n}</strong><div style="font-size:12px;color:var(--text-muted)">${pl.time} · ${pl.pos}</div></div>${isCur?'<span style="color:var(--gold)">⭐ Capitão</span>':''}`;
+    item.onclick = () => { captain = pl; closeCapModal(); renderCampo(); toast(pl.n+' é o novo capitão!','info'); };
+    list.appendChild(item);
+  });
+  document.getElementById('cap-modal').style.display = 'flex';
+}
+function closeCapModal() { document.getElementById('cap-modal').style.display = 'none'; }
+
+// ===== SUBMIT =====
+async function submitEscalacao() {
+  if(hasSubmitted) { toast('Você já enviou sua escalação!','info'); return; }
+  const filled = selectedPlayers.filter(Boolean);
+  if(filled.length < 11) { toast('Escale 11 jogadores!','error'); return; }
+  if(!captain) { toast('Escolha um capitão!','error'); return; }
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+
+  const data = {
+    userId: currentUser.uid,
+    userName: currentUser.displayName,
+    userEmail: currentUser.email,
+    userPhoto: currentUser.photoURL,
+    rodada: RODADA,
+    formacao: currentFormation.name,
+    jogadores: selectedPlayers.map(p=>p?{n:p.n,pos:p.pos,time:p.time}:null),
+    capitao: {n:captain.n,pos:captain.pos,time:captain.time},
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+    pontuacao: null,
+  };
+
+  try {
+    await db.collection('escalacoes').doc(`${currentUser.uid}_${RODADA}`).set(data);
+
+    // Email
+    await emailjs.send('service_z556huq','template_m24miuc',{
+      to_name: currentUser.displayName || 'Treinador',
+      to_email: currentUser.email,
+      formacao: currentFormation.name,
+      capitao: captain.n + ' (' + captain.time + ')',
+      rodada: RODADA,
+      jogadores: filled.map(p=>p.n+' ('+p.pos+' · '+p.time+')').join(', '),
+    });
+
+    hasSubmitted = true;
+    document.getElementById('submitted-badge').style.display='flex';
+    btn.style.display='none';
+    toast('Escalação enviada! Confira seu email 📧','success');
+  } catch(e) {
+    btn.disabled=false;
+    btn.textContent='⚔️ ENVIAR ESCALAÇÃO';
+    toast('Erro: '+e.message,'error');
+  }
+}
+
+// ===== CARREGAR ESCALAÇÃO SALVA =====
+async function loadSubmitted() {
+  try {
+    const doc = await db.collection('escalacoes').doc(`${currentUser.uid}_${RODADA}`).get();
+    if(doc.exists) {
+      hasSubmitted = true;
+      submittedData = doc.data();
+      document.getElementById('submitted-badge').style.display='flex';
+      document.getElementById('btn-submit').style.display='none';
+      // restaurar seleção visual
+      selectedPlayers = (submittedData.jogadores||[]).map(p=>p?PLAYERS.find(pl=>pl.n===p.n&&pl.time===p.time)||p:null);
+      captain = submittedData.capitao ? PLAYERS.find(p=>p.n===submittedData.capitao.n&&p.time===submittedData.capitao.time)||submittedData.capitao : null;
+      if(submittedData.formacao) {
+        const f = FORMATIONS.find(x=>x.name===submittedData.formacao);
+        if(f) {
+          currentFormation=f;
+          document.querySelectorAll('.form-btn').forEach((b,i)=>{b.classList.toggle('active',FORMATIONS[i]===f);});
+        }
+      }
+      renderCampo();
+      updateCoins();
+      renderPlayerList();
+    }
+  } catch(e){}
+}
+
+// ===== MINHA ESCALAÇÃO =====
+async function renderMinhaEscalacao() {
+  const el = document.getElementById('minha-esc-content');
+  if(!hasSubmitted && !submittedData) {
+    el.innerHTML = '<div class="empty-state">Você ainda não enviou sua escalação para a Rodada '+RODADA+'.</div>';
+    return;
+  }
+  const data = submittedData || {};
+  const jogadores = data.jogadores||[];
+  const cap = data.capitao||{};
+  const pontuacao = data.pontuacao;
+
+  let totalPts = null;
+  if(pontuacao && jogadores.length) {
+    let soma = 0;
+    jogadores.forEach(p=>{
+      if(!p) return;
+      const nota = pontuacao[p.n] ?? 0;
+      const isCap = cap && cap.n===p.n;
+      soma += isCap ? nota*2 : nota;
+    });
+    totalPts = (soma/11).toFixed(2);
+  }
+
+  el.innerHTML = `<div class="minha-esc">
+    <div class="minha-esc-header">
+      <div>
+        <div class="page-title" style="margin:0">Rodada ${RODADA} · ${data.formacao||''}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Capitão: ⭐ ${cap.n||'—'} (${cap.time||''})</div>
+      </div>
+      <div style="text-align:right">
+        ${totalPts!==null?`<div class="pontos-badge">${totalPts}</div><div class="pontos-label">pontos</div>`:`<div class="pontos-badge" style="font-size:16px;color:var(--text-muted)">Aguardando notas</div>`}
+      </div>
+    </div>
+    <div class="escalacao-enviada-list">
+      ${jogadores.filter(Boolean).map(p=>{
+        const isCap = cap && cap.n===p.n;
+        const nota = pontuacao ? (pontuacao[p.n]??0) : null;
+        return `<div class="esc-player${isCap?' captain':''}">
+          <div class="esc-pos">${p.pos} ${isCap?'⭐':''}</div>
+          <div class="esc-name">${p.n}</div>
+          <div class="esc-team">${TIMES[p.time]||''} ${p.time}</div>
+          ${nota!==null?`<div class="esc-nota">${isCap?nota+'×2':nota}</div>`:`<div class="esc-nota pending">— / 10</div>`}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+// ===== RANKING =====
+async function loadRanking() {
+  const el = document.getElementById('ranking-list');
+  try {
+    const snap = await db.collection('ranking').orderBy('total','desc').limit(50).get();
+    if(snap.empty) {
+      el.innerHTML = '<div class="empty-state">Nenhuma pontuação registrada ainda.</div>';
+      return;
+    }
+    let html = '';
+    snap.docs.forEach((doc,i) => {
+      const d = doc.data();
+      const pos = i+1;
+      const medal = pos===1?'gold':pos===2?'silver':pos===3?'bronze':'';
+      html += `<div class="ranking-row">
+        <div class="rank-pos ${medal}">${pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':pos}</div>
+        <div class="rank-user">
+          <img class="rank-avatar" src="${d.userPhoto||''}" onerror="this.style.display='none'">
+          <span class="rank-name">${d.userName||'Anônimo'}</span>
+        </div>
+        <div class="rank-round">${d.lastRound!=null?'R'+d.lastRound+': '+d.lastScore+'pts':'—'}</div>
+        <div class="rank-pts">${(d.total||0).toFixed(2)}</div>
+      </div>`;
+    });
+    el.innerHTML = html;
+  } catch(e) {
+    el.innerHTML = '<div class="empty-state">Ranking será atualizado após a rodada.</div>';
+  }
+}
+
+// ===== PRÓXIMOS JOGOS =====
+function renderJogos() {
+  const el = document.getElementById('jogos-grid');
+  const TABELA = {
+    "Vulcanova SC":1,"Titanes Soláris":2,"Tubarões de Lysmar":3,"Real Montara":4,
+    "Dragons FC":5,"Águias do Norte":6,"Serpentes de Valnara":7,"Tempestade Azul":8,
+    "Glaciar Imperial":9,"Lobos de Talmar":10,"Atlântico Dourado":11,"Aurora Capital FC":12,
+    "Drakaris United":13,"Mecânicos de Torval":14,"Esperança de Lirien":15,"Tigres de Myral":16,
+    "Verde Reino FC":17,"Oráculo de Nerth":18,"Corsários de Vandar":19,"Luz do Oeste FC":20
+  };
+  el.innerHTML = JOGOS_R14.map(j=>`
+    <div class="jogo-card">
+      <div class="jogo-rodada">⚽ Rodada 14 · Valdoriva Premier League</div>
+      <div class="jogo-teams">
+        <div class="jogo-team">
+          <div class="jogo-icon">${TIMES[j.casa]||'⚽'}</div>
+          <div class="jogo-team-name">${j.casa}</div>
+          <div class="jogo-team-sub">${TABELA[j.casa]?'#'+TABELA[j.casa]+' na tabela':''}</div>
+          <div class="home-badge">🏠 Mandante</div>
+        </div>
+        <div class="jogo-vs">VS</div>
+        <div class="jogo-team away">
+          <div class="jogo-icon-away">${TIMES[j.fora]||'⚽'}</div>
+          <div class="jogo-team-name">${j.fora}</div>
+          <div class="jogo-team-sub">${TABELA[j.fora]?'#'+TABELA[j.fora]+' na tabela':''}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== TOAST =====
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  const d = document.createElement('div');
+  d.className = 'toast-msg '+type;
+  d.textContent = msg;
+  el.appendChild(d);
+  setTimeout(()=>d.remove(), 4000);
+}
+</script>
+</body>
+</html>
